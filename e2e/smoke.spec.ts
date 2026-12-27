@@ -12,3 +12,10 @@ test("the root page loads at the base URL @smoke", async ({ page }) => {
   await gotoHydrated(page, "/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+test("the task board loads the list from the API @smoke", async ({ page }) => {
+  await gotoHydrated(page, "/");
+  await expect(page.getByRole("heading", { level: 1, name: "Task board" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Tasks" })).toBeVisible();
+  await expect(page.getByText("Tasks could not be loaded. Please try again later.")).toHaveCount(0);
+});
