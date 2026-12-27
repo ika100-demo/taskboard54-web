@@ -78,6 +78,8 @@ describe("AC-001.6 the start page survives a failing API", () => {
     ["status 503", () => vi.fn().mockResolvedValue(json(503, { detail: "Task storage is unavailable" }))],
     ["status 500", () => vi.fn().mockResolvedValue(json(500, { detail: "boom" }))],
     ["status 404", () => vi.fn().mockResolvedValue(json(404, { detail: "nope" }))],
+    ["status 201 with a valid array body", () => vi.fn().mockResolvedValue(json(201, []))],
+    ["status 202 with a valid array body", () => vi.fn().mockResolvedValue(json(202, []))],
     ["a body that is not JSON", () => vi.fn().mockResolvedValue(new Response("<html>", { status: 200 }))],
   ])("AC-001.6 shows the load-failure message instead of the list on %s", async (_name, makeFetch) => {
     vi.stubGlobal("fetch", makeFetch());
@@ -102,6 +104,7 @@ describe("AC-001.6 the start page survives a failing API", () => {
   it("AC-001.6 gives the list request a 5 second timeout signal and does not retry", async () => {
     const fetchMock = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
     vi.stubGlobal("fetch", fetchMock);
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
 
     const result = await listTasks();
 
@@ -109,6 +112,8 @@ describe("AC-001.6 the start page survives a failing API", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const init = fetchMock.mock.calls[0][1] as RequestInit | undefined;
     expect(init?.signal).toBeDefined();
+    expect(timeoutSpy).toHaveBeenCalledWith(5000);
+    timeoutSpy.mockRestore();
   });
 
   it("AC-001.6 still renders the create form when the list failed", async () => {

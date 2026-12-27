@@ -150,6 +150,15 @@ describe("AC-001.5 the API refuses the task", () => {
     expect(mapCreateResponse(422, detail(type, "title"))).toEqual({ ok: false, target: "title", message });
   });
 
+  it.each([
+    ["the plain string title", "title"],
+    ["the dotted string body.title", "body.title"],
+  ])("AC-001.5 maps a 422 whose loc is %s to the title message", (_n, loc) => {
+    expect(
+      mapCreateResponse(422, { detail: [{ type: "missing", loc, msg: "provider text", input: "x" }] }),
+    ).toEqual({ ok: false, target: "title", message: MESSAGES.titleRequired });
+  });
+
   it("AC-001.5 maps a 422 on due_date to the save-failure message (form target)", () => {
     expect(mapCreateResponse(422, detail("value_error", "due_date"))).toEqual({
       ok: false,
@@ -237,11 +246,14 @@ describe("AC-001.7 the API fails while creating", () => {
   it("AC-001.7 the action does not retry the POST and sets a timeout signal", async () => {
     const fetchMock = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
     vi.stubGlobal("fetch", fetchMock);
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
 
     await createTaskAction({ title: "Buy milk", due_date: null });
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect((fetchMock.mock.calls[0][1] as RequestInit).signal).toBeDefined();
+    expect(timeoutSpy).toHaveBeenCalledWith(5000);
+    timeoutSpy.mockRestore();
   });
 
   it("AC-001.7 the action answers the save-failure message when API_URL is unset, without a request", async () => {
@@ -298,7 +310,7 @@ describe("AC-001.7 the API fails while creating", () => {
     expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Buy milk");
   });
 
-  it("AC-001.7 the board keeps the load-failure message when a create succeeds after a failed load", async () => {
+  it("AC-001.6 the board keeps the load-failure message when a create succeeds after a failed load", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(201, created)));
     render(<TaskBoard initial={{ ok: false }} />);
     const list = screen.getByRole("region", { name: "Tasks" });
