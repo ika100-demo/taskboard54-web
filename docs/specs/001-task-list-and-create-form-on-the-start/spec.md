@@ -1,7 +1,7 @@
 ---
 spec_id: 001-task-list-and-create-form-on-the-start
 title: Task list and create form on the start page
-status: approved
+status: building
 priority: P1
 shape: web-nextjs
 parent: ika100-demo/taskboard54-gitops:001-persistent-tasks-in-postgres-and-task
@@ -185,3 +185,4 @@ the environment at request time, not baked into the build. Replaces the template
 
 - 2026-12-27 created from the system plan, with its criteria (spec 147)
 - 2026-12-27 approved
+- 2026-12-27 building
