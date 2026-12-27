@@ -9,6 +9,12 @@ Configuration is read exclusively from environment variables. Defaults below are
 | `PORT` | `3000` | HTTP port the server listens on. |
 | `NODE_ENV` | `production` (in the image) | Node environment. |
 
+## Upstream services
+
+| Variable | Default | Description |
+|---|---|---|
+| `API_URL` | _(unset)_ | Base URL of `taskboard54-api`, e.g. `http://taskboard54-api`. Server-side only (never `NEXT_PUBLIC_`), read at request time. Unset: the task list shows the load-failure message and creating a task the save-failure message. |
+
 ## Observability
 
 | Variable | Default | Description |
