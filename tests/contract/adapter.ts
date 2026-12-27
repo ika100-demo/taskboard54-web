@@ -1,17 +1,36 @@
-// Project-owned: wire this to your form so the contract check (tests/contract.test.ts) can drive it (spec 110).
-import type { ContractAdapter } from "@/lib/contract/engine";
+// Project-owned: wires the create form to the contract check (tests/contract.test.ts, spec 110).
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { createElement } from "react";
 
-const NOT_WIRED = "wire tests/contract/adapter.ts to your form (spec 110)";
+import { TaskForm } from "@/app/_components/task-form";
+import type { ContractAdapter } from "@/lib/contract/engine";
+import { mapCreateResponse, validateCreate } from "@/lib/tasks/rules";
 
 export const adapter: ContractAdapter = {
-  // A valid request body per endpoint; add the fields your form always sends.
-  base: () => ({}),
-  // Call your front end's own validation and return its messages by field.
-  validate: () => {
-    throw new Error(NOT_WIRED);
-  },
-  // Render the form (Testing Library), answer its submit with `response`, return what is shown.
-  showResponse: () => {
-    throw new Error(NOT_WIRED);
+  base: () => ({ title: "Buy milk", due_date: null }),
+  validate: (_endpoint, body) => validateCreate(body),
+  showResponse: async (_endpoint, response) => {
+    try {
+      render(
+        createElement(TaskForm, {
+          createTask: async () => mapCreateResponse(response.status, response.body),
+          onCreated: () => {},
+        }),
+      );
+      fireEvent.change(screen.getByRole("textbox", { name: "Title" }), {
+        target: { value: "Buy milk" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+      const text = (id: string) => document.getElementById(id)?.textContent?.replace(/^!\s*/, "") ?? "";
+      await waitFor(() => {
+        if (!text("title-error") && !text("form-message")) throw new Error("nothing shown yet");
+      });
+      const title = text("title-error");
+      const form = text("form-message");
+      const fields: Record<string, string> = title ? { title } : {};
+      return { fields, form: form || undefined };
+    } finally {
+      cleanup();
+    }
   },
 };
